@@ -11,7 +11,6 @@ export default function LoginPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [magicLinkLoading, setMagicLinkLoading] = useState(false);
-  const [emailInputEnabled, setEmailInputEnabled] = useState(false);
 
   useEffect(() => {
     const authError = new URLSearchParams(window.location.search).get("authError");
@@ -127,11 +126,7 @@ export default function LoginPage() {
               name="email"
               required
               value={email}
-              readOnly={!emailInputEnabled}
               onChange={(e) => setEmail(e.target.value)}
-              onFocus={(e) => {
-                if (e.nativeEvent.isTrusted) setEmailInputEnabled(true);
-              }}
               autoComplete="email"
               placeholder="Your email"
               className="mt-1.5 h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-[15px] outline-none ring-accent/40 focus:ring-2"
