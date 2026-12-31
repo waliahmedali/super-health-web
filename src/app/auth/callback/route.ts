@@ -25,5 +25,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(destination);
   }
 
-  return NextResponse.redirect(new URL(next, requestUrl.origin));
+  const destination = new URL(next, requestUrl.origin);
+  if (next === "/reset-password") {
+    destination.searchParams.set("recovery", "1");
+  }
+  return NextResponse.redirect(destination);
 }
