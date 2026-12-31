@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
@@ -8,12 +8,53 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [magicLinkLoading, setMagicLinkLoading] = useState(false);
   const [emailInputEnabled, setEmailInputEnabled] = useState(false);
+
+  useEffect(() => {
+    const authError = new URLSearchParams(window.location.search).get("authError");
+    if (authError === "link_expired") {
+      setError("That sign-in link has expired or was already used. Request a new one and try again.");
+    } else if (authError === "missing_code") {
+      setError("The sign-in link was incomplete. Request a new one and try again.");
+    }
+  }, []);
+
+  const sendMagicLink = async () => {
+    setError(null);
+    setNotice(null);
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail) {
+      setError("Enter your email address first.");
+      return;
+    }
+
+    setMagicLinkLoading(true);
+    try {
+      const callback = new URL("/auth/callback", window.location.origin);
+      callback.searchParams.set("next", "/app");
+      const { error } = await createClient().auth.signInWithOtp({
+        email: normalizedEmail,
+        options: {
+          emailRedirectTo: callback.toString(),
+          shouldCreateUser: false,
+        },
+      });
+      if (error) throw error;
+      setNotice("If an account exists for this email, we sent a sign-in link.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to send a sign-in link. Please try again.");
+    } finally {
+      setMagicLinkLoading(false);
+    }
+  };
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setLoading(true);
 
     try {
@@ -41,7 +82,6 @@ export default function LoginPage() {
         return;
       }
 
-      // Force full navigation so server-side auth state/cookies are guaranteed fresh.
       window.location.assign("/app");
     } catch (err) {
       setError(
@@ -107,7 +147,8 @@ export default function LoginPage() {
               className="mt-1.5 h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-[15px] outline-none ring-accent/40 focus:ring-2"
             />
 
-            {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+            {error ? <p role="alert" className="mt-2 text-sm text-red-600">{error}</p> : null}
+            {notice ? <p role="status" className="mt-2 text-sm text-emerald-700">{notice}</p> : null}
 
             <button
               disabled={loading}
@@ -118,14 +159,19 @@ export default function LoginPage() {
 
             <p className="mt-3 text-xs text-muted">Forgot your login details?</p>
             <p className="mt-0.5 text-xs">
-              <a href="#" className="text-accent">
+              <Link href="/reset-password" className="text-accent">
                 Reset password
-              </a>
+              </Link>
             </p>
             <p className="mt-0.5 text-xs">
-              <a href="#" className="text-accent">
-                Sign in with magic link.
-              </a>
+              <button
+                type="button"
+                onClick={() => void sendMagicLink()}
+                disabled={magicLinkLoading}
+                className="text-accent disabled:opacity-60"
+              >
+                {magicLinkLoading ? "Sending sign-in link…" : "Sign in with magic link."}
+              </button>
             </p>
 
             <div className="mt-5 flex gap-4 text-[11px] text-muted">
