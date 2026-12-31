@@ -20,6 +20,13 @@ export default function ResetPasswordPage() {
     }
     setEmail(params.get("email") ?? "");
 
+    // A pre-existing login session is not proof that the user followed a
+    // password recovery email. Only the callback marks verified recovery links.
+    if (params.get("recovery") !== "1") {
+      setMode("request");
+      return;
+    }
+
     let active = true;
     void createClient().auth.getSession().then(({ data }) => {
       if (active) setMode(data.session ? "update" : "request");
